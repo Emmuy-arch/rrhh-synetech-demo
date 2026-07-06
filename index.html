@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RRHH · Synetech (Odoo)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --o-purple:#714B67;
+  --o-purple-d:#5b3c53;
+  --o-purple-l:#8f6684;
+  --o-ink:#374151;
+  --o-muted:#8f8f8f;
+  --o-line:#dee0e3;
+  --o-line-soft:#ececed;
+  --o-bg:#f9f9fa;
+  --o-white:#ffffff;
+  --o-green:#28a745;
+  --o-amber:#f0ad4e;
+  --o-red:#dc3545;
+  --o-blue:#017e84;
+  --radius:6px;
+  --shadow:0 1px 3px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Roboto','Segoe UI',system-ui,-apple-system,sans-serif;
+  color:var(--o-ink);
+  background:var(--o-bg);
+  font-size:13px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer}
+svg{display:block}
+.hidden{display:none!important}
+
+/* ---------- Top navbar ---------- */
+.o-navbar{
+  height:46px;background:var(--o-purple);color:#fff;
+  display:flex;align-items:center;padding:0 12px;gap:4px;
+  position:sticky;top:0;z-index:40;
+}
+.o-apps-btn{
+  display:flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:var(--radius);border:none;
+  background:transparent;color:#fff;
+}
+.o-apps-btn:hover{background:rgba(255,255,255,.12)}
+.o-brand{font-weight:500;font-size:15px;padding:0 10px;letter-spacing:.2px;white-space:nowrap}
+.o-menu{display:flex;align-items:center;gap:2px;margin-left:6px;overflow:hidden}
+.o-menu button{
+  background:transparent;border:none;color:rgba(255,255,255,.92);
+  padding:7px 11px;border-radius:var(--radius);font-size:13px;white-space:nowrap;
+}
+.o-menu button:hover{background:rgba(255,255,255,.12)}
+.o-menu button.active{background:rgba(0,0,0,.16);color:#fff;font-weight:500}
+.o-navright{margin-left:auto;display:flex;align-items:center;gap:2px}
+.o-iconbtn{
+  width:34px;height:34px;border-radius:var(--radius);border:none;background:transparent;
+  color:#fff;display:flex;align-items:center;justify-content:center;position:relative;
+}
+.o-iconbtn:hover{background:rgba(255,255,255,.12)}
+.o-badge-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#f76c6c}
+.o-avatar{
+  width:30px;height:30px;border-radius:50%;background:#fff;color:var(--o-purple);
+  font-weight:600;display:flex;align-items:center;justify-content:center;font-size:12px;margin-left:6px;
+}
+
+/* ---------- Control panel ---------- */
+.o-cp{
+  background:var(--o-white);border-bottom:1px solid var(--o-line);
+  padding:0 16px;position:sticky;top:46px;z-index:30;
+}
+.o-cp-row{display:flex;align-items:center;min-height:46px;gap:12px;flex-wrap:wrap}
+.o-breadcrumb{display:flex;align-items:center;gap:6px;font-size:15px}
+.o-breadcrumb .crumb{color:var(--o-muted)}
+.o-breadcrumb .crumb.here{color:var(--o-ink);font-weight:500}
+.o-breadcrumb .sep{color:var(--o-line);font-size:12px}
+.o-btn{
+  border:1px solid var(--o-line);background:#fff;color:var(--o-ink);
+  padding:6px 12px;border-radius:var(--radius);font-size:13px;font-weight:500;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.o-btn:hover{background:#f4f4f5}
+.o-btn.primary{background:var(--o-purple);border-color:var(--o-purple);color:#fff}
+.o-btn.primary:hover{background:var(--o-purple-d)}
+.o-cp-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.o-viewswitch{display:flex;border:1px solid var(--o-line);border-radius:var(--radius);overflow:hidden}
+.o-viewswitch button{border:none;background:#fff;padding:6px 9px;color:var(--o-muted)}
+.o-viewswitch button.active{background:#f0eef1;color:var(--o-purple)}
+.o-search{
+  display:flex;align-items:center;gap:6px;border:1px solid var(--o-line);
+  border-radius:var(--radius);padding:5px 9px;min-width:220px;background:#fff;
+}
+.o-search input{border:none;outline:none;font-size:13px;flex:1;background:transparent;color:var(--o-ink)}
+.o-subtabs{display:flex;gap:0;border-bottom:1px solid var(--o-line);background:#fff;padding:0 16px}
+.o-subtabs button{
+  border:none;background:transparent;padding:11px 14px;font-size:13px;color:var(--o-muted);
+  border-bottom:2px solid transparent;font-weight:500;
+}
+.o-subtabs button.active{color:var(--o-purple);border-bottom-color:var(--o-purple)}
+.o-subtabs button:hover{color:var(--o-ink)}
+
+/* ---------- Content ---------- */
+.o-content{padding:16px;max-width:1320px;margin:0 auto}
+
+/* stat cards */
+.o-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:18px}
+.o-card{background:#fff;border:1px solid var(--o-line);border-radius:8px;box-shadow:var(--shadow)}
+.o-stat{padding:16px 18px;position:relative;overflow:hidden}
+.o-stat .lbl{color:var(--o-muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;font-weight:500}
+.o-stat .val{font-size:30px;font-weight:600;margin-top:6px;color:var(--o-ink)}
+.o-stat .sub{font-size:12px;margin-top:4px;color:var(--o-muted)}
+.o-stat .ic{position:absolute;right:14px;top:14px;opacity:.18;color:var(--o-purple)}
+.o-stat .val small{font-size:15px;color:var(--o-muted);font-weight:400}
+
+.o-grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+@media(max-width:900px){.o-grid2{grid-template-columns:1fr}}
+.o-card-h{padding:12px 16px;border-bottom:1px solid var(--o-line-soft);font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.o-card-b{padding:6px 0}
+
+/* list view */
+.o-list{width:100%;border-collapse:collapse;font-size:13px}
+.o-list thead th{
+  text-align:left;padding:9px 14px;color:var(--o-muted);font-weight:500;font-size:12px;
+  border-bottom:1px solid var(--o-line);background:#fbfbfc;text-transform:none;white-space:nowrap;
+}
+.o-list tbody td{padding:10px 14px;border-bottom:1px solid var(--o-line-soft);vertical-align:middle}
+.o-list tbody tr:hover{background:#f7f6f8}
+.o-list tbody tr{cursor:pointer}
+.o-list .chk{width:34px}
+.o-list td.num{text-align:right;font-variant-numeric:tabular-nums}
+.emp{display:flex;align-items:center;gap:9px}
+.emp .av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600;flex-shrink:0}
+.emp .nm{font-weight:500}
+.emp .rl{font-size:11px;color:var(--o-muted)}
+
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:11px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.tag.green{background:#e6f4ea;color:#1e7e34}
+.tag.amber{background:#fdf3e3;color:#b8860b}
+.tag.red{background:#fde8ea;color:#c82333}
+.tag.blue{background:#e3f1f2;color:#0a6b70}
+.tag.grey{background:#eeeeef;color:#666}
+.tag.purple{background:#f1e9ef;color:var(--o-purple)}
+.dotg{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+
+.lock{display:inline-flex;align-items:center;gap:5px;color:var(--o-green);font-size:11.5px;font-weight:500}
+.hashv{font-family:'SFMono-Regular',ui-monospace,Menlo,monospace;font-size:11px;color:var(--o-muted);background:#f4f4f5;padding:1px 6px;border-radius:4px}
+
+/* fichar panel */
+.fichar-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+@media(max-width:820px){.fichar-wrap{grid-template-columns:1fr}}
+.clock-card{padding:26px;text-align:center;background:linear-gradient(160deg,#fff,#faf8fa)}
+.clock-emp{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
+.clock-emp .av{width:40px;height:40px;border-radius:50%;background:var(--o-purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600}
+.clock-time{font-size:52px;font-weight:300;letter-spacing:1px;font-variant-numeric:tabular-nums;color:var(--o-ink)}
+.clock-date{color:var(--o-muted);margin-bottom:4px;text-transform:capitalize}
+.clock-geo{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--o-blue);background:#e3f1f2;padding:4px 10px;border-radius:20px;margin:12px 0 18px}
+.clock-status{margin:14px 0}
+.big-btn{
+  width:100%;padding:18px;border-radius:10px;border:none;font-size:17px;font-weight:600;color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .05s;
+}
+.big-btn:active{transform:scale(.985)}
+.big-btn.in{background:var(--o-green)}
+.big-btn.out{background:var(--o-red)}
+.today-log{padding:0}
+.today-log .row{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--o-line-soft)}
+.today-log .row:last-child{border-bottom:none}
+.today-log .ic{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.today-log .ic.in{background:#e6f4ea;color:var(--o-green)}
+.today-log .ic.out{background:#fde8ea;color:var(--o-red)}
+.today-log .t{font-weight:600;font-variant-numeric:tabular-nums}
+.today-log .m{font-size:11.5px;color:var(--o-muted)}
+
+/* compliance banner */
+.compliance{
+  background:linear-gradient(100deg,#f1e9ef,#f7f2f6);border:1px solid #e3d3de;border-radius:8px;
+  padding:16px 18px;display:flex;gap:16px;align-items:flex-start;margin-bottom:16px;
+}
+.compliance .shield{width:40px;height:40px;border-radius:9px;background:var(--o-purple);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.compliance h4{font-size:14px;margin-bottom:3px;color:var(--o-purple-d)}
+.compliance p{font-size:12.5px;color:#6b5b66}
+.comp-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.comp-chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid #e3d3de;border-radius:20px;padding:3px 10px;font-size:11.5px;color:var(--o-purple-d);font-weight:500}
+
+/* audit timeline */
+.audit{padding:4px 0}
+.audit .item{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--o-line-soft)}
+.audit .item:last-child{border-bottom:none}
+.audit .dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.audit .who{font-weight:600}
+.audit .desc{font-size:12.5px;color:var(--o-ink);margin-top:2px}
+.audit .meta{font-size:11px;color:var(--o-muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--o-line);border:1px solid var(--o-line);border-radius:8px;overflow:hidden}
+.cal .dow{background:#fbfbfc;padding:8px;text-align:center;font-size:11px;color:var(--o-muted);font-weight:600;text-transform:uppercase}
+.cal .day{background:#fff;min-height:78px;padding:6px 7px;position:relative}
+.cal .day.out{background:#fafafa;color:#ccc}
+.cal .day .n{font-size:12px;color:var(--o-muted)}
+.cal .day.today .n{background:var(--o-purple);color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600}
+.cal .ev{margin-top:4px;font-size:10.5px;padding:2px 5px;border-radius:4px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .ev.vac{background:#e3f1f2;color:#0a6b70}
+.cal .ev.perm{background:#fdf3e3;color:#b8860b}
+.cal .ev.baja{background:#fde8ea;color:#c82333}
+
+/* kanban */
+.kanban{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.kcard{background:#fff;border:1px solid var(--o-line);border-radius:8px;padding:14px;box-shadow:var(--shadow);cursor:pointer}
+.kcard:hover{box-shadow:0 3px 10px rgba(0,0,0,.1)}
+.kcard .top{display:flex;gap:11px;align-items:center;margin-bottom:10px}
+.kcard .av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:15px}
+.kcard .nm{font-weight:600;font-size:13.5px}
+.kcard .po{font-size:11.5px;color:var(--o-muted)}
+.kcard .meta{font-size:11.5px;color:var(--o-muted);display:flex;flex-direction:column;gap:3px;border-top:1px solid var(--o-line-soft);padding-top:9px}
+.kcard .meta span{display:flex;align-items:center;gap:6px}
+
+/* progress bar */
+.bar{height:6px;background:#ececed;border-radius:3px;overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--o-purple);border-radius:3px}
+
+/* modal / toast */
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#2b2b2b;color:#fff;padding:12px 18px;border-radius:8px;font-size:13px;
+  display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);
+  opacity:0;pointer-events:none;transition:.25s;z-index:80;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast .ic{color:var(--o-green)}
+
+.o-note{font-size:11.5px;color:var(--o-muted);padding:10px 16px;display:flex;align-items:center;gap:7px}
+.section-title{font-size:13px;font-weight:600;color:var(--o-muted);text-transform:uppercase;letter-spacing:.5px;margin:22px 0 10px}
+
+/* app drawer */
+.drawer-mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:none}
+.drawer-mask.show{display:block}
+.drawer{position:fixed;top:46px;left:0;width:260px;bottom:0;background:#fff;z-index:61;border-right:1px solid var(--o-line);display:none;flex-direction:column;padding:8px}
+.drawer.show{display:flex}
+.drawer a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:6px;color:var(--o-ink);text-decoration:none;font-size:13.5px}
+.drawer a:hover{background:#f4f4f5}
+.drawer a.active{background:#f1e9ef;color:var(--o-purple);font-weight:600}
+.drawer a .ai{width:26px;height:26px;border-radius:6px;background:var(--o-purple);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* maps / geolocation */
+.ficharmap{width:100%;height:180px;border:1px solid var(--o-line-soft);border-radius:8px;margin:0 0 4px;background:#eef0f2;position:relative;z-index:0;overflow:hidden}
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.mapcard{overflow:hidden;padding:0}
+.mapcard-h{display:flex;align-items:center;justify-content:space-between;padding:11px 14px}
+.mapframe{width:100%;height:190px;border-top:1px solid var(--o-line-soft);border-bottom:1px solid var(--o-line-soft);background:#eef0f2;position:relative;z-index:0;overflow:hidden}
+.mapfallback{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;font-family:'SFMono-Regular',ui-monospace,monospace;font-size:13px;color:var(--o-ink);gap:4px}
+.mapfallback span{font-size:11px;color:var(--o-muted);font-family:inherit}
+.leaflet-container{font:inherit;background:#eef0f2}
+.mapcard-f{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px}
+.mapcard-f .loctxt{font-size:11.5px;color:var(--o-muted);text-align:right;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<!-- ============ NAVBAR ============ -->
+<div class="o-navbar">
+  <button class="o-apps-btn" onclick="toggleDrawer()" title="Aplicaciones">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+  </button>
+  <div class="o-brand">RRHH</div>
+  <nav class="o-menu" id="topmenu"></nav>
+  <div class="o-navright">
+    <button class="o-iconbtn" title="Actividades"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="o-badge-dot"></span></button>
+    <button class="o-iconbtn" title="Mensajes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.6-.8L3 21l1.9-5.1A8.38 8.38 0 0 1 4 12a8.5 8.5 0 0 1 17-.5z"/></svg><span class="o-badge-dot"></span></button>
+    <div class="o-avatar">DP</div>
+  </div>
+</div>
+
+<!-- app drawer -->
+<div class="drawer-mask" id="mask" onclick="toggleDrawer()"></div>
+<div class="drawer" id="drawer"></div>
+
+<!-- ============ CONTROL PANEL ============ -->
+<div class="o-cp">
+  <div class="o-cp-row">
+    <div class="o-breadcrumb" id="breadcrumb"></div>
+    <div class="o-cp-right" id="cpRight"></div>
+  </div>
+</div>
+<div id="subtabsWrap"></div>
+
+<!-- ============ CONTENT ============ -->
+<div class="o-content" id="content"></div>
+
+<div class="toast" id="toast"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></span><span id="toastMsg"></span></div>
+
+<script>
+/* ========================= ICONS ========================= */
+const I = {
+  dash:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>',
+  clock:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  cal:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+  people:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6M21 20c0-2.5-1.4-4.6-3.5-5.5"/></svg>',
+  doc:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>',
+  star:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6.5 7 .8-5 4.7 1.4 7L12 18l-6.4 3 1.4-7-5-4.7 7-.8z"/></svg>',
+  shield:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg>',
+  lock:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  geo:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  down:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 11l5 5 5-5M4 21h16"/></svg>',
+  plus:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>',
+  search:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>',
+  in:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>',
+  out:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>',
+};
+const AV = ['#714B67','#017e84','#c0651a','#3b6ea5','#8a2d4d','#5b8a2d','#6a4ea5','#a5426a'];
+function avColor(s){let h=0;for(let i=0;i<s.length;i++)h=s.charCodeAt(i)+((h<<5)-h);return AV[Math.abs(h)%AV.length]}
+function initials(n){return n.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+
+/* ========================= MOCK DATA ========================= */
+const EMPLOYEES = [
+  {name:'Débora Prieto',pos:'Finanzas',dep:'Administración',email:'debora@synetechworld.com',status:'in',hours:162,vac:14,loc:'Oficina Madrid',lat:40.4168,lon:-3.7038,mode:'oficina',me:true},
+  {name:'Riffi Chen',pos:'Coord. Vídeo',dep:'Marketing',email:'riffi@synetechworld.com',status:'in',hours:171,vac:9,loc:'Remoto · Shenzhen (CN)',lat:22.5431,lon:114.0579,mode:'remoto'},
+  {name:'Jorge Peng',pos:'CEO',dep:'Dirección',email:'jorge@synetechworld.com',status:'in',hours:184,vac:6,loc:'Oficina Madrid',lat:40.4170,lon:-3.7033,mode:'oficina'},
+  {name:'David Ruiz',pos:'Ventas',dep:'Comercial',email:'david@synetechworld.com',status:'out',hours:158,vac:11,loc:'Fuera de jornada',lat:40.4155,lon:-3.7020,mode:'oficina'},
+  {name:'Laura Gómez',pos:'RRHH',dep:'Administración',email:'laura@synetechworld.com',status:'in',hours:166,vac:18,loc:'Oficina Madrid',lat:40.4166,lon:-3.7042,mode:'oficina'},
+  {name:'Marc Vidal',pos:'Técnico SAT',dep:'Operaciones',email:'marc@synetechworld.com',status:'in',hours:174,vac:7,loc:'Cliente · Alcorcón',lat:40.3459,lon:-3.8248,mode:'cliente'},
+  {name:'Sofía León',pos:'Logística',dep:'Operaciones',email:'sofia@synetechworld.com',status:'baja',hours:96,vac:22,loc:'Baja IT',lat:40.3082,lon:-3.7329,mode:'oficina'},
+  {name:'Pablo Nieto',pos:'Compras',dep:'Operaciones',email:'pablo@synetechworld.com',status:'out',hours:169,vac:4,loc:'Fuera de jornada',lat:40.4160,lon:-3.7050,mode:'oficina'},
+];
+function hshort(){const c='abcdef0123456789';let s='';for(let i=0;i<8;i++)s+=c[(i*7+3)%16];return s}
+const HASHES=['a3f9c1d0','7b2e4f81','e0c5a9b2','1d8f6033','c4a7e2f9','9f13b0d7','5e8c1a44','b6d20fe3'];
+const ATT = [
+  {emp:'Débora Prieto',date:'06/07/2026',in:'08:58',out:'—',dur:'—',status:'working',geo:'Oficina Madrid',h:'a3f9c1d0'},
+  {emp:'Riffi Chen',date:'06/07/2026',in:'09:02',out:'—',dur:'—',status:'working',geo:'Remoto · Shenzhen',h:'7b2e4f81'},
+  {emp:'Marc Vidal',date:'06/07/2026',in:'08:45',out:'—',dur:'—',status:'working',geo:'Cliente · Alcorcón',h:'e0c5a9b2'},
+  {emp:'David Ruiz',date:'05/07/2026',in:'09:05',out:'18:12',dur:'8h 12m',status:'ok',geo:'Oficina Madrid',h:'1d8f6033'},
+  {emp:'Débora Prieto',date:'05/07/2026',in:'08:55',out:'18:02',dur:'8h 22m',status:'ok',geo:'Oficina Madrid',h:'c4a7e2f9'},
+  {emp:'Pablo Nieto',date:'05/07/2026',in:'09:12',out:'17:48',dur:'8h 06m',status:'edited',geo:'Oficina Madrid',h:'9f13b0d7'},
+  {emp:'Laura Gómez',date:'05/07/2026',in:'08:30',out:'18:35',dur:'9h 35m',status:'extra',geo:'Oficina Madrid',h:'5e8c1a44'},
+  {emp:'Marc Vidal',date:'04/07/2026',in:'08:48',out:'17:50',dur:'8h 02m',status:'ok',geo:'Cliente · Getafe',h:'b6d20fe3'},
+];
+const AUDIT = [
+  {who:'Laura Gómez (RRHH)',color:'#f0ad4e',desc:'Corrección de fichaje de salida de <b>Pablo Nieto</b> (05/07): 17:30 → 17:48',reason:'Olvido de fichar salida — justificante adjunto',time:'05/07/2026 19:04',ip:'10.0.2.14',hash:'9f13b0d7'},
+  {who:'Sistema',color:'#28a745',desc:'Fichaje de entrada registrado y sellado — <b>Débora Prieto</b> 08:58',reason:'Registro automático inalterable',time:'06/07/2026 08:58',ip:'geo:Madrid',hash:'a3f9c1d0'},
+  {who:'Sistema',color:'#28a745',desc:'Exportación de registros para <b>Inspección de Trabajo</b> (periodo 01–30/06)',reason:'Solicitud portal ITSS · fichero firmado',time:'01/07/2026 10:22',ip:'API-ITSS',hash:'exp·6f2a'},
+  {who:'Jorge Peng (Admin)',color:'#017e84',desc:'Alta de nuevo trabajador <b>Sofía León</b> en el sistema de fichaje',reason:'Onboarding',time:'12/06/2026 09:15',ip:'10.0.2.1',hash:'init·02'},
+];
+const ABSENCES = [
+  {emp:'David Ruiz',type:'Vacaciones',from:'14/07/2026',to:'25/07/2026',days:10,status:'pending'},
+  {emp:'Sofía León',type:'Baja IT',from:'02/07/2026',to:'—',days:'—',status:'approved'},
+  {emp:'Riffi Chen',type:'Asuntos propios',from:'10/07/2026',to:'10/07/2026',days:1,status:'pending'},
+  {emp:'Marc Vidal',type:'Vacaciones',from:'04/08/2026',to:'18/08/2026',days:11,status:'approved'},
+  {emp:'Laura Gómez',type:'Permiso médico',from:'08/07/2026',to:'08/07/2026',days:0.5,status:'approved'},
+];
+const DOCS = [
+  {name:'Contrato indefinido — David Ruiz',type:'Contrato',emp:'David Ruiz',sign:'signed',date:'01/03/2026'},
+  {name:'Modelo 145 IRPF 2026 — Débora Prieto',type:'Fiscal',emp:'Débora Prieto',sign:'signed',date:'15/01/2026'},
+  {name:'Anexo teletrabajo — Riffi Chen',type:'Acuerdo',emp:'Riffi Chen',sign:'pending',date:'02/07/2026'},
+  {name:'Política registro de jornada v2',type:'Política',emp:'Toda la plantilla',sign:'circulating',date:'28/06/2026'},
+  {name:'Finiquito — (plantilla)',type:'Contrato',emp:'—',sign:'draft',date:'—'},
+];
+const EVALS = [
+  {emp:'David Ruiz',model:'Objetivos Q2',score:82,status:'Completada'},
+  {emp:'Riffi Chen',model:'OKR Vídeo Q2',score:91,status:'Completada'},
+  {emp:'Marc Vidal',model:'Competencias SAT',score:76,status:'En curso'},
+  {emp:'Débora Prieto',model:'Objetivos Q2',score:88,status:'Completada'},
+];
+
+/* ========================= APP STRUCTURE ========================= */
+const APPS = [
+  {id:'dash',  label:'Tablero',    icon:I.dash},
+  {id:'asist', label:'Asistencia', icon:I.clock, subtabs:[['fichar','Fichar'],['ubicaciones','Ubicaciones GPS'],['registros','Registros'],['auditoria','Auditoría'],['cumplimiento','Cumplimiento ITSS']]},
+  {id:'ausencias',label:'Ausencias',icon:I.cal},
+  {id:'empleados',label:'Empleados',icon:I.people},
+  {id:'docs',  label:'Documentos', icon:I.doc},
+  {id:'eval',  label:'Evaluación', icon:I.star},
+];
+let STATE={app:'dash',sub:'fichar'};
+
+/* ========================= RENDER SHELL ========================= */
+function renderMenu(){
+  document.getElementById('topmenu').innerHTML = APPS.map(a=>
+    `<button class="${a.id===STATE.app?'active':''}" onclick="go('${a.id}')">${a.label}</button>`).join('');
+  document.getElementById('drawer').innerHTML = APPS.map(a=>
+    `<a class="${a.id===STATE.app?'active':''}" href="#" onclick="go('${a.id}');toggleDrawer();return false"><span class="ai">${a.icon}</span>${a.label}</a>`).join('');
+}
+function crumb(){
+  const a=APPS.find(x=>x.id===STATE.app);
+  let html=`<span class="crumb">RRHH</span><span class="sep">/</span><span class="crumb here">${a.label}</span>`;
+  document.getElementById('breadcrumb').innerHTML=html;
+}
+function subtabs(){
+  const a=APPS.find(x=>x.id===STATE.app);
+  const w=document.getElementById('subtabsWrap');
+  if(!a.subtabs){w.innerHTML='';return;}
+  w.innerHTML=`<div class="o-subtabs">${a.subtabs.map(([id,l])=>
+    `<button class="${STATE.sub===id?'active':''}" onclick="goSub('${id}')">${l}</button>`).join('')}</div>`;
+}
+function go(app){STATE.app=app;const a=APPS.find(x=>x.id===app);STATE.sub=a.subtabs?a.subtabs[0][0]:null;render();}
+function goSub(s){STATE.sub=s;render();}
+function toggleDrawer(){document.getElementById('drawer').classList.toggle('show');document.getElementById('mask').classList.toggle('show');}
+
+function cpRight(html){document.getElementById('cpRight').innerHTML=html||'';}
+function searchBox(){return `<div class="o-search">${I.search}<input placeholder="Buscar..."></div>`;}
+function newBtn(l){return `<button class="o-btn primary" onclick="toast('Se abriría el formulario de creación en Odoo')">${I.plus}${l||'Nuevo'}</button>`;}
+
+/* ========================= VIEWS ========================= */
+function render(){
+  clearMaps();
+  renderMenu();crumb();subtabs();
+  const c=document.getElementById('content');
+  cpRight('');
+  if(STATE.app==='dash')return viewDash(c);
+  if(STATE.app==='asist'){
+    if(STATE.sub==='fichar')return viewFichar(c);
+    if(STATE.sub==='ubicaciones')return viewUbicaciones(c);
+    if(STATE.sub==='registros')return viewRegistros(c);
+    if(STATE.sub==='auditoria')return viewAuditoria(c);
+    if(STATE.sub==='cumplimiento')return viewCumplimiento(c);
+  }
+  if(STATE.app==='ausencias')return viewAusencias(c);
+  if(STATE.app==='empleados')return viewEmpleados(c);
+  if(STATE.app==='docs')return viewDocs(c);
+  if(STATE.app==='eval')return viewEval(c);
+}
+
+/* ---- Dashboard ---- */
+function viewDash(c){
+  const inNow=EMPLOYEES.filter(e=>e.status==='in').length;
+  const pend=ABSENCES.filter(a=>a.status==='pending').length;
+  c.innerHTML=`
+  <div class="o-stats">
+    ${statCard('Fichados ahora',inNow+' <small>/ '+EMPLOYEES.length+'</small>','En jornada activa',I.clock)}
+    ${statCard('Ausencias pendientes',pend,'Requieren tu aprobación',I.cal)}
+    ${statCard('Plantilla activa',EMPLOYEES.filter(e=>e.status!=='baja').length,'1 baja IT en curso',I.people)}
+    ${statCard('Horas mes (media)','168 <small>h</small>','Teóricas: 160h · +5%',I.dash)}
+  </div>
+  <div class="o-grid2">
+    <div class="o-card">
+      <div class="o-card-h">Últimos fichajes <span class="tag purple">Tiempo real</span></div>
+      <div class="o-card-b">
+        <table class="o-list"><tbody>
+        ${ATT.slice(0,5).map(a=>`<tr onclick="go('asist');goSub('registros')">
+          <td>${empCell(a.emp)}</td>
+          <td>${a.in} → ${a.out}</td>
+          <td><span class="tag ${a.geo.includes('Remoto')?'blue':'grey'}">${I.geo}${a.geo}</span></td>
+          <td>${statusTag(a.status)}</td>
+        </tr>`).join('')}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="o-card">
+      <div class="o-card-h">Solicitudes pendientes</div>
+      <div class="o-card-b">
+        <table class="o-list"><tbody>
+        ${ABSENCES.filter(a=>a.status==='pending').map(a=>`<tr>
+          <td>${empCell(a.emp)}</td><td>${a.type}<div class="rl" style="font-size:11px;color:var(--o-muted)">${a.from} · ${a.days}d</div></td>
+          <td style="text-align:right"><button class="o-btn primary" style="padding:4px 10px" onclick="event.stopPropagation();toast('Solicitud aprobada')">Aprobar</button></td>
+        </tr>`).join('')}
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+  <div class="compliance" style="margin-top:16px">
+    <div class="shield">${I.shield}</div>
+    <div>
+      <h4>Registro de jornada conforme a normativa</h4>
+      <p>Todos los fichajes se sellan de forma inalterable con traza de auditoría. Conservación 4 años. Listo para acceso remoto de la Inspección de Trabajo (ITSS).</p>
+      <div class="comp-chips">
+        <span class="comp-chip">${I.lock} Inalterable · hash encadenado</span>
+        <span class="comp-chip">${I.check} Traza de auditoría</span>
+        <span class="comp-chip">${I.check} Conservación 4 años</span>
+        <span class="comp-chip">${I.check} Exportación ITSS</span>
+      </div>
+    </div>
+  </div>`;
+}
+function statCard(lbl,val,sub,ic){return `<div class="o-card o-stat"><div class="ic">${ic}</div><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;}
+function empCell(name){const e=EMPLOYEES.find(x=>x.name===name)||{pos:''};return `<div class="emp"><div class="av" style="background:${avColor(name)}">${initials(name)}</div><div><div class="nm">${name}</div><div class="rl">${e.pos}</div></div></div>`;}
+function statusTag(s){
+  const m={working:['green','En jornada'],ok:['grey','Cerrado'],edited:['amber','Corregido'],extra:['blue','H. extra']};
+  const[c,l]=m[s]||['grey',s];return `<span class="tag ${c}"><span class="dotg"></span>${l}</span>`;
+}
+
+/* ---- Fichar ---- */
+let clockTimer=null;
+function viewFichar(c){
+  cpRight('');
+  c.innerHTML=`
+  <div class="fichar-wrap">
+    <div class="o-card clock-card">
+      <div class="clock-emp"><div class="av">DP</div><div style="text-align:left"><div style="font-weight:600">Débora Prieto</div><div style="font-size:12px;color:var(--o-muted)">Finanzas · Oficina Madrid</div></div></div>
+      <div class="clock-date" id="cDate"></div>
+      <div class="clock-time" id="cTime">--:--:--</div>
+      <div class="clock-geo" id="cGeo">${I.geo} Pulsa para verificar tu ubicación GPS</div>
+      <div class="clock-status" id="cStatus"><span class="tag green"><span class="dotg"></span>Entrada registrada 08:58 — llevas <b id="cElapsed">—</b></span></div>
+      <button class="big-btn out" id="ficharBtn" onclick="doFichar()">${I.out} Fichar salida</button>
+      <div class="o-note" style="justify-content:center">${I.lock} Cada fichaje captura tu GPS, se firma y se sella; no puede editarse sin dejar traza.</div>
+    </div>
+    <div class="o-card">
+      <div class="o-card-h">Mi ubicación de fichaje <span class="tag blue">${I.geo} GPS</span></div>
+      <div class="ficharmap" id="lmapFichar"></div>
+      <div class="today-log">
+        <div class="row"><div class="ic in">${I.in}</div><div style="flex:1"><div class="t">08:58</div><div class="m" id="cInGeo">Entrada · geolocalizada Madrid</div></div><span class="hashv">#a3f9c1d0</span></div>
+        <div class="row"><div class="ic out" style="background:#f4f4f5;color:#bbb">${I.out}</div><div style="flex:1"><div class="t" style="color:#bbb">— : —</div><div class="m">Salida pendiente</div></div></div>
+        <div class="o-note">Horas teóricas hoy: 8h 00m · Convenio Comercio</div>
+      </div>
+    </div>
+  </div>`;
+  startClock();
+  LMAPS['fichar']=mkMap('lmapFichar',40.4168,-3.7038);
+  locateFichar();
+}
+/* ---- Map (Leaflet raster) helpers ---- */
+let LMAPS={};
+function clearMaps(){for(const k in LMAPS){try{LMAPS[k].remove();}catch(e){}}LMAPS={};}
+function mkMap(id,lat,lon){
+  const el=document.getElementById(id);
+  if(!el)return null;
+  if(typeof L==='undefined'){el.innerHTML='<div class="mapfallback">'+lat.toFixed(4)+', '+lon.toFixed(4)+'<br><span>(mapa no disponible sin conexión)</span></div>';return null;}
+  const m=L.map(el,{zoomControl:false,attributionControl:false,scrollWheelZoom:false}).setView([lat,lon],15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(m);
+  m._mk=L.marker([lat,lon]).addTo(m);
+  return m;
+}
+function moveMap(key,lat,lon){
+  const m=LMAPS[key];if(!m)return;
+  m.setView([lat,lon],16);
+  if(m._mk)m._mk.setLatLng([lat,lon]);
+}
+async function reverseGeo(lat,lon){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=16&accept-language=es`);
+    const d=await r.json();return d.display_name||null;
+  }catch(e){return null;}
+}
+function locateFichar(){
+  if(!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const {latitude:lat,longitude:lon,accuracy:acc}=p.coords;
+    const g=document.getElementById('cGeo');
+    if(g)g.innerHTML=`${I.geo} Ubicación verificada · ${lat.toFixed(4)}, ${lon.toFixed(4)} (±${Math.round(acc)}m)`;
+    moveMap('fichar',lat,lon);
+    const ig=document.getElementById('cInGeo');
+    const addr=await reverseGeo(lat,lon);
+    if(ig&&addr)ig.textContent='Entrada · '+addr;
+  },err=>{
+    const g=document.getElementById('cGeo');
+    if(g)g.innerHTML=`${I.geo} GPS no disponible (${err.code===1?'permiso denegado':'sin señal'})`;
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+}
+function startClock(){
+  if(clockTimer)clearInterval(clockTimer);
+  const days=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const months=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  function tick(){
+    const d=new Date();
+    const t=document.getElementById('cTime');if(!t)return clearInterval(clockTimer);
+    t.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+    const dd=document.getElementById('cDate');if(dd)dd.textContent=days[d.getDay()]+', '+d.getDate()+' de '+months[d.getMonth()];
+    const el=document.getElementById('cElapsed');
+    if(el){const mins=(d.getHours()*60+d.getMinutes())-(8*60+58);if(mins>0)el.textContent=Math.floor(mins/60)+'h '+String(mins%60).padStart(2,'0')+'m';}
+  }
+  tick();clockTimer=setInterval(tick,1000);
+}
+function doFichar(){
+  const b=document.getElementById('ficharBtn');
+  b.disabled=true;b.style.opacity='.7';b.innerHTML=I.geo+' Capturando GPS…';
+  const finish=(lat,lon,acc)=>{
+    b.disabled=false;b.style.opacity='1';
+    b.className='big-btn in';b.innerHTML=I.in+' Fichar entrada';
+    document.getElementById('cStatus').innerHTML='<span class="tag grey"><span class="dotg"></span>Salida registrada — jornada cerrada y sellada</span>';
+    const gtxt = lat? lat.toFixed(4)+', '+lon.toFixed(4)+' (±'+Math.round(acc)+'m)':'sin GPS';
+    toast('Salida fichada y sellada · GPS '+gtxt+' · #'+hshort());
+    if(lat)moveMap('fichar',lat,lon);
+  };
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(
+      p=>finish(p.coords.latitude,p.coords.longitude,p.coords.accuracy),
+      ()=>finish(null),
+      {enableHighAccuracy:true,timeout:12000,maximumAge:0});
+  } else finish(null);
+}
+
+/* ---- Ubicaciones GPS (mapa del equipo en vivo) ---- */
+function viewUbicaciones(c){
+  cpRight(`<button class="o-btn" onclick="locateMe()">${I.geo} Actualizar mi ubicación real</button>`+searchBox());
+  const active=EMPLOYEES.filter(e=>e.status!=='baja');
+  c.innerHTML=`
+  <div class="compliance">
+    <div class="shield">${I.geo}</div>
+    <div><h4>Fichaje con geolocalización en tiempo real</h4>
+    <p>El fichaje en remoto está permitido. Cada entrada/salida captura la posición GPS del dispositivo del empleado — presencial, en cliente o en remoto. Pulsa <b>«Actualizar mi ubicación real»</b> para capturar tu GPS del navegador.</p></div>
+  </div>
+  <div class="mapgrid">${active.map((e,i)=>mapCard(e,i)).join('')}</div>`;
+  active.forEach((e,i)=>{LMAPS['u'+i]=mkMap('lmap'+i,e.lat,e.lon);});
+}
+function mapCard(e,i){
+  const mt=e.mode==='remoto'?'blue':e.mode==='cliente'?'amber':'grey';
+  return `<div class="o-card mapcard" id="mapcard${i}">
+    <div class="mapcard-h">
+      <div class="emp"><div class="av" style="background:${avColor(e.name)}">${initials(e.name)}</div><div><div class="nm">${e.name}${e.me?' <span class="tag purple" style="padding:1px 6px">tú</span>':''}</div><div class="rl">${e.pos}</div></div></div>
+      <span class="tag ${mt}">${I.geo}${e.mode}</span>
+    </div>
+    <div class="mapframe" id="lmap${i}"></div>
+    <div class="mapcard-f">
+      <span class="hashv" id="mapcoord${i}">${e.lat.toFixed(4)}, ${e.lon.toFixed(4)}</span>
+      <span class="loctxt" id="maploc${i}">${e.loc}</span>
+    </div>
+  </div>`;
+}
+function locateMe(){
+  const idx=EMPLOYEES.findIndex(e=>e.me);
+  if(!navigator.geolocation){toast('Este navegador no soporta geolocalización');return;}
+  toast('Solicitando ubicación GPS…');
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const {latitude:lat,longitude:lon,accuracy:acc}=p.coords;
+    EMPLOYEES[idx].lat=lat;EMPLOYEES[idx].lon=lon;EMPLOYEES[idx].mode='remoto';
+    moveMap('u'+idx,lat,lon);
+    const co=document.getElementById('mapcoord'+idx);if(co)co.textContent=lat.toFixed(5)+', '+lon.toFixed(5)+' (±'+Math.round(acc)+'m)';
+    toast('Ubicación GPS capturada · ±'+Math.round(acc)+'m');
+    const addr=await reverseGeo(lat,lon);
+    const lc=document.getElementById('maploc'+idx);if(lc&&addr)lc.textContent=addr;
+  },err=>{
+    toast('No se pudo obtener GPS: '+(err.code===1?'permiso denegado':'sin señal'));
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+}
+
+/* ---- Registros (list) ---- */
+function viewRegistros(c){
+  cpRight(searchBox()+`<div class="o-viewswitch"><button class="active" title="Lista"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button><button title="Calendario">${I.cal}</button></div><button class="o-btn" onclick="go('asist');goSub('cumplimiento')">${I.down}Exportar ITSS</button>`+newBtn('Fichaje'));
+  c.innerHTML=`
+  <div class="compliance">
+    <div class="shield">${I.shield}</div>
+    <div><h4>Registros sellados e inalterables</h4>
+    <p>Cada fila lleva un hash encadenado con la anterior. Una corrección nunca borra el original: crea una nueva versión trazada. Columna <b>Integridad</b> = verificación de la cadena.</p></div>
+  </div>
+  <div class="o-card"><table class="o-list">
+    <thead><tr><th class="chk"><input type="checkbox"></th><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Duración</th><th>Ubicación</th><th>Estado</th><th>Integridad</th></tr></thead>
+    <tbody>
+    ${ATT.map(a=>`<tr onclick="toast('Se abriría la ficha del fichaje (vista formulario)')">
+      <td class="chk"><input type="checkbox" onclick="event.stopPropagation()"></td>
+      <td>${empCell(a.emp)}</td>
+      <td>${a.date}</td>
+      <td style="font-weight:500">${a.in}</td>
+      <td style="font-weight:500">${a.out}</td>
+      <td>${a.dur}</td>
+      <td><span class="tag ${a.geo.includes('Remoto')?'blue':a.geo.includes('Cliente')?'amber':'grey'}">${I.geo}${a.geo}</span></td>
+      <td>${statusTag(a.status)}</td>
+      <td><span class="lock">${I.lock}<span class="hashv">#${a.h}</span></span></td>
+    </tr>`).join('')}
+    </tbody>
+  </table>
+  <div class="o-note">${I.lock} 8 registros · cadena de integridad verificada · conservación hasta 07/2030</div>
+  </div>`;
+}
+
+/* ---- Auditoría ---- */
+function viewAuditoria(c){
+  cpRight(searchBox());
+  c.innerHTML=`
+  <div class="compliance"><div class="shield">${I.shield}</div>
+    <div><h4>Traza de auditoría inmutable</h4><p>Quién, qué, cuándo y por qué. Requisito del nuevo Real Decreto de registro horario digital: ninguna modificación sin rastro.</p></div></div>
+  <div class="o-card"><div class="o-card-h">Historial de eventos</div>
+  <div class="audit">
+    ${AUDIT.map(a=>`<div class="item">
+      <div class="dot" style="background:${a.color}"></div>
+      <div style="flex:1">
+        <div class="who">${a.who}</div>
+        <div class="desc">${a.desc}</div>
+        <div class="meta"><span>${a.time}</span><span>·</span><span>Origen: ${a.ip}</span><span>·</span><span class="hashv">#${a.hash}</span><span class="lock">${I.lock} sellado</span></div>
+      </div>
+    </div>`).join('')}
+  </div></div>`;
+}
+
+/* ---- Cumplimiento ITSS ---- */
+function viewCumplimiento(c){
+  cpRight('');
+  c.innerHTML=`
+  <div class="o-grid2">
+    <div>
+      <div class="o-card"><div class="o-card-h">Exportar para Inspección de Trabajo (ITSS)</div>
+      <div style="padding:18px">
+        <p style="color:var(--o-muted);margin-bottom:14px">Genera el fichero de registros firmado y con sello temporal, listo para entrega o para el acceso remoto vía API de la ITSS.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <div class="o-search" style="min-width:150px"><input type="text" value="01/06/2026" style="width:80px"><span style="color:var(--o-muted)">→</span><input type="text" value="30/06/2026" style="width:80px"></div>
+          <button class="o-btn primary" onclick="toast('Fichero ITSS generado y firmado · junio 2026')">${I.down}Generar fichero firmado</button>
+        </div>
+        <div style="margin-top:18px" class="section-title">Formatos</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="o-btn" onclick="toast('PDF firmado generado')">PDF firmado</button>
+          <button class="o-btn" onclick="toast('CSV con hash generado')">CSV + hash</button>
+          <button class="o-btn" onclick="toast('Endpoint API ITSS activo')">API REST ITSS</button>
+        </div>
+      </div></div>
+    </div>
+    <div>
+      <div class="o-card"><div class="o-card-h">Estado de cumplimiento</div>
+      <div style="padding:6px 0">
+        ${complRow('Formato 100% digital (sin papel/Excel)','ok')}
+        ${complRow('Sellado temporal + hash encadenado','ok')}
+        ${complRow('Traza de auditoría inalterable','ok')}
+        ${complRow('Conservación 4 años','ok')}
+        ${complRow('Registro de teletrabajo y desplazamientos','ok')}
+        ${complRow('Acceso remoto ITSS (API REST)','pending')}
+      </div></div>
+    </div>
+  </div>
+  <div class="compliance" style="margin-top:16px">
+    <div class="shield">${I.shield}</div>
+    <div><h4>Nota legal — a validar por asesoría laboral</h4>
+    <p>El protocolo API de interoperabilidad con la ITSS aún no está publicado oficialmente en el BOE (borrador, posible entrada en vigor 2026–2027). El endpoint queda preparado y se activará cuando se publiquen las especificaciones. Sanciones previstas: 1.000–10.000 € por trabajador afectado.</p></div>
+  </div>`;
+}
+function complRow(txt,st){
+  const ok=st==='ok';
+  return `<div style="display:flex;align-items:center;gap:11px;padding:10px 16px;border-bottom:1px solid var(--o-line-soft)">
+    <span style="width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${ok?'#e6f4ea':'#fdf3e3'};color:${ok?'#28a745':'#b8860b'}">${ok?I.check:'…'}</span>
+    <span style="flex:1">${txt}</span>
+    <span class="tag ${ok?'green':'amber'}">${ok?'Conforme':'Preparado'}</span>
+  </div>`;
+}
+
+/* ---- Ausencias ---- */
+function viewAusencias(c){
+  cpRight(searchBox()+`<div class="o-viewswitch"><button title="Lista"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button><button class="active" title="Calendario">${I.cal}</button></div>`+newBtn('Solicitud'));
+  // july 2026 grid: 1 jul = miércoles. offset: L M X J V S D -> index of X=2
+  const events={14:['vac','David · Vacaciones'],15:['vac','David'],16:['vac','David'],17:['vac','David'],2:['baja','Sofía · Baja IT'],3:['baja','Sofía'],4:['baja','Sofía'],8:['perm','Laura · Médico'],10:['perm','Riffi · A.propios']};
+  let cells='';const dows=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  cells+=dows.map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<2;i++)cells+=`<div class="day out"></div>`; // jul 1 = wed => 2 empty (mon,tue)
+  for(let d=1;d<=31;d++){
+    const ev=events[d];const today=d===6;
+    cells+=`<div class="day ${today?'today':''}"><div class="n">${d}</div>${ev?`<div class="ev ${ev[0]}">${ev[1]}</div>`:''}</div>`;
+  }
+  c.innerHTML=`
+  <div style="display:flex;gap:14px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
+    <div style="font-size:16px;font-weight:500">Julio 2026</div>
+    <span class="tag blue">Vacaciones</span><span class="tag amber">Permiso</span><span class="tag red">Baja IT</span>
+  </div>
+  <div class="cal">${cells}</div>
+  <div class="section-title">Solicitudes</div>
+  <div class="o-card"><table class="o-list">
+    <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Días</th><th>Estado</th><th></th></tr></thead>
+    <tbody>${ABSENCES.map(a=>`<tr>
+      <td>${empCell(a.emp)}</td><td>${a.type}</td><td>${a.from}</td><td>${a.to}</td><td>${a.days}</td>
+      <td>${a.status==='approved'?'<span class="tag green"><span class="dotg"></span>Aprobada</span>':'<span class="tag amber"><span class="dotg"></span>Pendiente</span>'}</td>
+      <td style="text-align:right">${a.status==='pending'?`<button class="o-btn primary" style="padding:4px 10px" onclick="toast('Aprobada')">Aprobar</button>`:''}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+/* ---- Empleados (kanban) ---- */
+function viewEmpleados(c){
+  cpRight(searchBox()+`<div class="o-viewswitch"><button title="Kanban" class="active"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18"/><rect x="14" y="3" width="7" height="11"/></svg></button><button title="Lista"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button></div>`+newBtn('Empleado'));
+  c.innerHTML=`<div class="kanban">${EMPLOYEES.map(e=>`
+    <div class="kcard" onclick="toast('Se abriría la ficha de ${e.name}')">
+      <div class="top"><div class="av" style="background:${avColor(e.name)}">${initials(e.name)}</div>
+        <div><div class="nm">${e.name}</div><div class="po">${e.pos} · ${e.dep}</div></div></div>
+      <div class="meta">
+        <span>${I.geo}${e.email}</span>
+        <span>${statusDot(e.status)} ${e.status==='in'?'En jornada':e.status==='baja'?'Baja IT':'Fuera de jornada'}</span>
+        <span>${I.clock} ${e.hours}h este mes · ${e.vac} días vac.</span>
+      </div>
+    </div>`).join('')}</div>`;
+}
+function statusDot(s){const col=s==='in'?'#28a745':s==='baja'?'#dc3545':'#bbb';return `<span style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block"></span>`;}
+
+/* ---- Documentos ---- */
+function viewDocs(c){
+  cpRight(searchBox()+newBtn('Documento'));
+  const sm={signed:['green','Firmado'],pending:['amber','Pendiente firma'],circulating:['blue','En circulación'],draft:['grey','Borrador']};
+  c.innerHTML=`<div class="o-card"><table class="o-list">
+    <thead><tr><th class="chk"><input type="checkbox"></th><th>Documento</th><th>Tipo</th><th>Empleado</th><th>Fecha</th><th>Firma</th></tr></thead>
+    <tbody>${DOCS.map(d=>`<tr onclick="toast('Se abriría el documento / flujo de firma')">
+      <td class="chk"><input type="checkbox" onclick="event.stopPropagation()"></td>
+      <td style="font-weight:500">${I.doc.replace('18','16')} <span style="vertical-align:middle">${d.name}</span></td>
+      <td><span class="tag purple">${d.type}</span></td>
+      <td>${d.emp}</td><td>${d.date}</td>
+      <td><span class="tag ${sm[d.sign][0]}">${sm[d.sign][1]}</span></td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+/* ---- Evaluación ---- */
+function viewEval(c){
+  cpRight(searchBox()+newBtn('Evaluación'));
+  c.innerHTML=`<div class="o-card"><table class="o-list">
+    <thead><tr><th>Empleado</th><th>Modelo</th><th>Puntuación</th><th style="width:180px">Progreso</th><th>Estado</th></tr></thead>
+    <tbody>${EVALS.map(e=>`<tr onclick="toast('Se abriría la evaluación')">
+      <td>${empCell(e.emp)}</td><td>${e.model}</td>
+      <td style="font-weight:600">${e.score}/100</td>
+      <td><div class="bar"><i style="width:${e.score}%"></i></div></td>
+      <td>${e.status==='Completada'?'<span class="tag green">Completada</span>':'<span class="tag amber">En curso</span>'}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+/* ========================= UTIL ========================= */
+let toastTimer=null;
+function toast(msg){
+  document.getElementById('toastMsg').textContent=msg;
+  const t=document.getElementById('toast');t.classList.add('show');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ========================= BOOT ========================= */
+render();
+</script>
+</body>
+</html>
